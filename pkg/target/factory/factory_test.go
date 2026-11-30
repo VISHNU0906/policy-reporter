@@ -1156,3 +1156,57 @@ func Test_ReportFilter_Wildcard(t *testing.T) {
 		})
 	}
 }
+
+func Test_LokiChannelPath(t *testing.T) {
+	t.Parallel()
+
+	hosts := func(config *targetconfig.Config[v1alpha1.LokiOptions]) []string {
+		clients := factory.NewFactory(nil, nil).CreateClients(&target.Targets{Loki: config}).Clients()
+
+		result := make([]string, 0, len(clients))
+		for _, c := range clients {
+			result = append(result, reflect.ValueOf(c).Elem().FieldByName("host").String())
+		}
+
+		return result
+	}
+
+	t.Run("channel inherits the parent path", func(t *testing.T) {
+		t.Parallel()
+
+		got := hosts(&targetconfig.Config[v1alpha1.LokiOptions]{
+			Config: &v1alpha1.LokiOptions{
+				HostOptions: v1alpha1.HostOptions{Host: "http://localhost:3100"},
+				Path:        "/api/prom/push",
+			},
+			Channels: []*targetconfig.Config[v1alpha1.LokiOptions]{
+				{},
+				{Config: &v1alpha1.LokiOptions{Path: "/channel/push"}},
+			},
+		})
+
+		want := []string{
+			"http://localhost:3100/api/prom/push",
+			"http://localhost:3100/api/prom/push",
+			"http://localhost:3100/channel/push",
+		}
+		assert.ElementsMatch(t, want, got)
+	})
+
+	t.Run("default path without a configured one", func(t *testing.T) {
+		t.Parallel()
+
+		got := hosts(&targetconfig.Config[v1alpha1.LokiOptions]{
+			Config: &v1alpha1.LokiOptions{
+				HostOptions: v1alpha1.HostOptions{Host: "http://localhost:3100"},
+			},
+			Channels: []*targetconfig.Config[v1alpha1.LokiOptions]{{}},
+		})
+
+		want := []string{
+			"http://localhost:3100/loki/api/v1/push",
+			"http://localhost:3100/loki/api/v1/push",
+		}
+		assert.ElementsMatch(t, want, got)
+	})
+}

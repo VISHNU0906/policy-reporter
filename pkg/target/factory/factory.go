@@ -261,10 +261,9 @@ func (f *TargetFactory) CreateLokiTarget(config, parent *targetconfig.Config[v1a
 		return nil
 	}
 
-	setFallback(&config.Config.Path, "/loki/api/v1/push")
 	setFallback(&config.Config.Host, parent.Config.Host)
 	setFallback(&config.Config.Certificate, parent.Config.Certificate)
-	setFallback(&config.Config.Path, parent.Config.Path)
+	setFallback(&config.Config.Path, parent.Config.Path, "/loki/api/v1/push")
 	setFallback(&config.Config.Username, parent.Config.Username)
 	setFallback(&config.Config.Password, parent.Config.Password)
 	setBool(&config.Config.SkipTLS, parent.Config.SkipTLS)
